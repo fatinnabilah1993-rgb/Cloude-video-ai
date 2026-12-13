@@ -30,3 +30,10 @@ Remotion, HyperFrames, FFmpeg, Whisper dan yt-dlp. Lihat `README.md` untuk cara 
 - Caption dalam bahasa Melayu kecuali Fatin minta lain.
 - Jangan buat dakwaan perubatan yang berlebihan (contoh "kekal selamanya", "100% berkesan").
 - Selepas siap, beritahu Fatin nama fail dalam `output/` dan cara muat turun.
+
+# Logo / watermark
+
+Logo The BFF Beauty Bar ada di `input/WhatsApp Image 2026-12-13 at 3.27.22 PM.jpeg`. Fail ni ialah
+tangkapan skrin JPEG dengan latar krim dan sedikit sisa di tepi, jadi sebelum guna: potong
+tepinya, buang latar jadi lutsinar (PNG), dan simpan sebagai `input/logo-bff.png`. Letak sebagai watermark kecil di
+penjuru video, kira-kira 70% kelegapan. Tukar logo jadi putih kalau latar video gelap.
