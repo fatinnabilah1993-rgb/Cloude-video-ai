@@ -102,7 +102,9 @@ const Captions: React.FC = () => {
           lineHeight: 1.12,
           letterSpacing: 1,
           textTransform: "uppercase",
-          textShadow: "0 4px 18px rgba(40,10,25,0.55), 0 2px 4px rgba(0,0,0,0.45)",
+          WebkitTextStroke: "11px black",
+          paintOrder: "stroke fill",
+          textShadow: "0 6px 16px rgba(0,0,0,0.35)",
         }}
       >
         {c.words.map((w, i) => {
@@ -113,7 +115,7 @@ const Captions: React.FC = () => {
               key={i}
               style={{
                 color: speaking ? BLUSH : "white",
-                opacity: active ? 1 : 0.8,
+                opacity: active ? 1 : 0.92,
                 display: "inline-block",
                 margin: "0 12px",
                 transform: speaking ? "scale(1.06)" : "scale(1)",
@@ -373,8 +375,7 @@ const MainVideo: React.FC = () => {
   });
   const segStart = segStarts[seg];
   const segEnd = segStarts[seg + 1] ?? BASE_DUR;
-  const base = seg % 2 === 0 ? 1.0 : 1.12; // punch-in selang-seli
-  const push = interpolate(t, [segStart, segEnd], [0, 0.03]);
+  const push = interpolate(t, [segStart, segEnd], [0, 0.025]);
   const outroBlur = interpolate(t, [OUTRO_START, OUTRO_START + 0.5], [0, 14], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -386,11 +387,56 @@ const MainVideo: React.FC = () => {
         style={{
           width: "100%",
           height: "100%",
-          transform: `scale(${base + push})`,
+          transform: `scale(${1 + push})`,
           transformOrigin: "50% 35%",
           filter: outroBlur > 0 ? `blur(${outroBlur}px)` : undefined,
         }}
       />
+    </AbsoluteFill>
+  );
+};
+
+// ---------- transisi "zoom whip" (zum + blur + pusing sedikit) ----------
+const IN = 0.17; // saat sebelum potongan
+const OUT = 0.3; // saat selepas potongan
+const ease = (x: number) => x * x * (3 - 2 * x);
+const whipAt = (t: number, cuts: number[], jumpCuts: number[]) => {
+  for (const b of cuts) {
+    const d = t - b;
+    if (d >= -IN && d < 0) {
+      const p = ease((d + IN) / IN);
+      return { scale: 1 + 0.32 * p, blur: 22 * p, rot: 2.5 * p, shiftY: -60 * p };
+    }
+    if (d >= 0 && d < OUT) {
+      const q = ease(1 - d / OUT);
+      return { scale: 1 + 0.32 * q, blur: 22 * q, rot: -2.5 * q, shiftY: 60 * q };
+    }
+  }
+  for (const b of jumpCuts) {
+    const d = t - b;
+    if (d >= 0 && d < 0.2) {
+      const q = ease(1 - d / 0.2);
+      return { scale: 1 + 0.06 * q, blur: 0, rot: 0, shiftY: 0 }; // punch kecil pada jump cut
+    }
+  }
+  return { scale: 1, blur: 0, rot: 0, shiftY: 0 };
+};
+
+const Whip: React.FC<{ cuts: number[]; jumpCuts: number[]; children: React.ReactNode }> = ({
+  cuts,
+  jumpCuts,
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const w = whipAt(frame / FPS, cuts, jumpCuts);
+  return (
+    <AbsoluteFill
+      style={{
+        transform: `translateY(${w.shiftY}px) scale(${w.scale}) rotate(${w.rot}deg)`,
+        filter: w.blur > 0.3 ? `blur(${w.blur}px)` : undefined,
+      }}
+    >
+      {children}
     </AbsoluteFill>
   );
 };
@@ -402,14 +448,19 @@ const at = (word: string, after = 0) => words.find((w) => w.w.startsWith(word) &
 export const LiftUpMuka: React.FC = () => {
   useFonts();
   const S = segStarts;
+  const SECTIONS = [S[1], S[3], S[5], S[7], S[10], S[12]];
+  const TRANSITIONS = [BROLL_START, BROLL_END, ...SECTIONS];
+  const JUMP_CUTS = S.slice(1).filter((x) => !SECTIONS.includes(x));
   const vignette = "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(30,10,20,0.35) 100%)";
   const topShade = "linear-gradient(180deg, rgba(30,12,20,0.45) 0%, rgba(30,12,20,0) 32%)";
   return (
     <AbsoluteFill style={{ background: "black" }}>
-      <MainVideo />
-      <Sequence {...seq(BROLL_START, BROLL_END)}>
-        <OffthreadVideo src={staticFile("lift/broll-tray.mp4")} muted style={{ width: "100%", height: "100%" }} />
-      </Sequence>
+      <Whip cuts={[...TRANSITIONS, OUTRO_START]} jumpCuts={JUMP_CUTS}>
+        <MainVideo />
+        <Sequence {...seq(BROLL_START, BROLL_END)}>
+          <OffthreadVideo src={staticFile("lift/broll-tray.mp4")} muted style={{ width: "100%", height: "100%" }} />
+        </Sequence>
+      </Whip>
       <AbsoluteFill style={{ background: vignette }} />
       <AbsoluteFill style={{ background: topShade }} />
 
@@ -456,7 +507,7 @@ export const LiftUpMuka: React.FC = () => {
       <Watermark />
 
       {/* flash transisi pada setiap seksyen baru */}
-      {[S[1], S[3], S[5], S[7], S[10], S[12]].map((s) => (
+      {SECTIONS.map((s) => (
         <Sequence key={s} from={sec(s) - 1} durationInFrames={10}>
           <Flash />
         </Sequence>
@@ -466,6 +517,23 @@ export const LiftUpMuka: React.FC = () => {
         <Outro />
       </Sequence>
 
+      {/* whoosh pada setiap transisi + penutup */}
+      {[...TRANSITIONS, OUTRO_START].map((b) => (
+        <Sequence key={`w${b}`} from={Math.max(0, sec(b - 0.3))} durationInFrames={sec(0.6)}>
+          <Audio src={staticFile("lift/whoosh.wav")} volume={0.45} />
+        </Sequence>
+      ))}
+      {/* pop lembut setiap kali caption keluar */}
+      {chunks
+        .filter((c) => c.s < OUTRO_START)
+        .map((c, i) => (
+          <Sequence key={`p${i}`} from={sec(c.s)} durationInFrames={sec(0.12)}>
+            <Audio src={staticFile(`lift/pop${(i % 3) + 1}.wav`)} volume={0.22} />
+          </Sequence>
+        ))}
+      <Sequence from={sec(OUTRO_START + 0.2)} durationInFrames={sec(1.6)}>
+        <Audio src={staticFile("lift/shimmer.wav")} volume={0.35} />
+      </Sequence>
       <Audio src={staticFile("lift/music.wav")} volume={(f) => interpolate(f / FPS, [BASE_DUR - 0.4, BASE_DUR + 0.3], [0.16, 0.5], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
     </AbsoluteFill>
   );

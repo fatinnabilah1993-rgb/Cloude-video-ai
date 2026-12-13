@@ -4,6 +4,7 @@ Guna: python3 scripts/lift_up_cut.py <transkrip_whisper.json>
 import json, subprocess, sys, os
 
 SRC = "input/raw video/video lif up muka.mp4"
+VOICE = "public/lift/voice-clean.wav"  # dari scripts/clean_voice.py
 OUT_DIR = "public/lift"
 GRADE = ("eq=contrast=1.06:brightness=0.02:saturation=0.92,"
          "colorbalance=rs=0.02:bs=0.04:rm=0.03:bm=0.03:gm=-0.02,"
@@ -68,7 +69,8 @@ def main():
         b = a + d
         seg = f"{OUT_DIR}/seg{i:02d}.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(a), "-t", f"{d:.3f}", "-i", SRC,
-                        "-vf", f"scale=1080:1920,setsar=1,{GRADE},fps=30",
+                        "-ss", str(a), "-t", f"{d:.3f}", "-i", VOICE, "-map", "0:v", "-map", "1:a",
+                        "-vf", f"setsar=1,{GRADE},fps=30",
                         "-af", f"afade=t=in:d=0.03,afade=t=out:st={d-0.04:.3f}:d=0.04,aresample=48000",
                         "-c:v", "libx264", "-crf", "15", "-preset", "fast", "-threads", "2", "-pix_fmt", "yuv420p",
                         "-frames:v", str(round(d * 30)), "-c:a", "pcm_s16le", seg.replace(".mp4", ".mov")], check=True)
@@ -82,13 +84,13 @@ def main():
     open(f"{OUT_DIR}/list.txt", "w").write("\n".join(lst) + "\n")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{OUT_DIR}/list.txt",
                     "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000",
-                    "-c:a", "aac", "-b:a", "192k", f"{OUT_DIR}/base.mp4"], check=True)
+                    "-c:a", "aac", "-b:a", "192k", f"{OUT_DIR}/base_native.mp4"], check=True)
     for f in os.listdir(OUT_DIR):
         if f.startswith("seg") and f.endswith(".mov"):
             os.remove(f"{OUT_DIR}/{f}")
     # B-roll: close-up tray (hujung video asal)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "95.9", "-to", "97.7", "-i", SRC, "-an",
-                    "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,{GRADE},fps=30",
+                    "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,setsar=1,{GRADE},unsharp=5:5:0.9:5:5:0,fps=30",
                     "-c:v", "libx264", "-crf", "15", "-pix_fmt", "yuv420p", f"{OUT_DIR}/broll-tray.mp4"], check=True)
     seg_starts, acc = [], 0.0
     for a, b in SEGMENTS:
