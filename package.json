@@ -6,6 +6,7 @@
   "scripts": {
     "remotion:studio": "remotion studio remotion/index.ts",
     "remotion:render": "remotion render remotion/index.ts HelloWorld out/remotion-test.mp4",
+    "lift:render": "remotion render remotion/index.ts LiftUpMuka out/lift-up-muka-hq.mp4 --concurrency=2 --crf=17",
     "test:tools": "bash scripts/test-tools.sh"
   },
   "dependencies": {

@@ -1,8 +1,10 @@
 import React from "react";
 import { Composition } from "remotion";
 import { HelloWorld } from "./HelloWorld";
+import { LiftUpMuka, LIFT_TOTAL_FRAMES } from "./LiftUpMuka";
 
 export const RemotionRoot: React.FC = () => (
+  <>
   <Composition
     id="HelloWorld"
     component={HelloWorld}
@@ -11,4 +13,13 @@ export const RemotionRoot: React.FC = () => (
     width={1280}
     height={720}
   />
+  <Composition
+    id="LiftUpMuka"
+    component={LiftUpMuka}
+    durationInFrames={LIFT_TOTAL_FRAMES}
+    fps={30}
+    width={1080}
+    height={1920}
+  />
+  </>
 );

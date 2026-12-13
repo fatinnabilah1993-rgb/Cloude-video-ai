@@ -4,3 +4,6 @@ out/
 renders/
 __pycache__/
 .hyperframes/
+public/lift/*.mp4
+public/lift/*.wav
+public/lift/list.txt
