@@ -36,6 +36,7 @@ const words: Word[] = captions.words as Word[];
 const OUTRO_START = words.find((w) => w.w.toLowerCase() === "jangan")!.s; // "Jangan lupa cari BFF"
 const BROLL_START = 0.85;
 const BROLL_END = 2.6;
+const BEHIND_AT = 30; // frame selepas tajuk muncul, tajuk masuk ke belakang kepala
 
 // ---------- font ----------
 const useFonts = () => {
@@ -89,7 +90,7 @@ const Captions: React.FC = () => {
   const local = frame - Math.round(c.s * fps);
   const pop = spring({ frame: local, fps, config: { damping: 14, stiffness: 220, mass: 0.6 } });
   return (
-    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", top: 1000 }}>
+    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", top: 1330 }}>
       <div
         style={{
           transform: `scale(${interpolate(pop, [0, 1], [0.82, 1])}) translateY(${interpolate(pop, [0, 1], [18, 0])}px)`,
@@ -222,49 +223,56 @@ const Problem: React.FC<{ chips: { text: string; at: number }[] }> = ({ chips })
   </AbsoluteFill>
 );
 
-const Step: React.FC<{ n: string; title: string; sub: string }> = ({ n, title, sub }) => (
-  <AbsoluteFill style={{ alignItems: "center", top: 130 }}>
-    <Pop>
-      <div
-        style={{
-          width: 116,
-          height: 116,
-          borderRadius: "50%",
-          background: BLUSH,
-          color: INK,
-          fontFamily: SERIF,
-          fontSize: 64,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          boxShadow: "0 8px 26px rgba(201,138,155,0.6)",
-        }}
-      >
-        {n}
-      </div>
-    </Pop>
-    <Pop delay={6}>
-      <div
-        style={{
-          marginTop: 14,
-          fontFamily: SANS,
-          fontWeight: 900,
-          fontSize: 104,
-          color: "white",
-          letterSpacing: 2,
-          lineHeight: 1,
-          textShadow: shadow,
-          textAlign: "center",
-        }}
-      >
-        {title}
-      </div>
-    </Pop>
-    <Pop delay={12}>
-      <div style={{ marginTop: 10, fontFamily: SERIF, fontSize: 60, color: "white", textShadow: shadow }}>{sub}</div>
-    </Pop>
-  </AbsoluteFill>
-);
+// Tajuk rawatan: muncul di depan sekejap, kemudian lapisan subjek (PersonOver) menutupnya,
+// jadi tulisan nampak berada di belakang kepala dan muka tidak tertutup.
+const Step: React.FC<{ n: string; title: string; sub: string }> = ({ n, title, sub }) => {
+  const frame = useCurrentFrame();
+  const back = interpolate(frame, [BEHIND_AT, BEHIND_AT + 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ alignItems: "center", top: 150, transform: `scale(${1 - 0.05 * back})`, transformOrigin: "50% 22%" }}>
+      <Pop>
+        <div
+          style={{
+            width: 92,
+            height: 92,
+            borderRadius: "50%",
+            background: BLUSH,
+            color: INK,
+            fontFamily: SERIF,
+            fontSize: 50,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 8px 26px rgba(201,138,155,0.6)",
+          }}
+        >
+          {n}
+        </div>
+      </Pop>
+      <Pop delay={4}>
+        <div style={{ marginTop: 6, fontFamily: SERIF, fontSize: 58, color: "white", textShadow: shadow }}>{sub}</div>
+      </Pop>
+      <Pop delay={8}>
+        <div
+          style={{
+            marginTop: -4,
+            fontFamily: SANS,
+            fontWeight: 900,
+            fontSize: title.length > 10 ? 132 : 156,
+            color: "white",
+            letterSpacing: 3,
+            lineHeight: 1,
+            textShadow: shadow,
+            textAlign: "center",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {title}
+        </div>
+      </Pop>
+    </AbsoluteFill>
+  );
+};
 
 // ---------- watermark ----------
 const smoothBright = (arr: number[], t: number) => {
@@ -366,7 +374,7 @@ const Flash: React.FC = () => {
 };
 
 // ---------- video utama dengan zum selang-seli ----------
-const MainVideo: React.FC = () => {
+const MainVideo: React.FC<{ src?: string; transparent?: boolean }> = ({ src = "final/base.mp4", transparent = false }) => {
   const frame = useCurrentFrame();
   const t = frame / FPS;
   let seg = 0;
@@ -383,7 +391,9 @@ const MainVideo: React.FC = () => {
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
       <OffthreadVideo
-        src={staticFile("final/base.mp4")}
+        src={staticFile(src)}
+        transparent={transparent}
+        muted={transparent}
         style={{
           width: "100%",
           height: "100%",
@@ -392,6 +402,22 @@ const MainVideo: React.FC = () => {
           filter: outroBlur > 0 ? `blur(${outroBlur}px)` : undefined,
         }}
       />
+    </AbsoluteFill>
+  );
+};
+
+// ---------- lapisan subjek (latar lutsinar) ----------
+const PersonOver: React.FC<{ from: number; cuts: number[]; jumpCuts: number[] }> = ({ from, cuts, jumpCuts }) => {
+  const frame = useCurrentFrame(); // frame tempatan dalam Sequence
+  const o = interpolate(frame, [BEHIND_AT, BEHIND_AT + 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  if (o <= 0) return null;
+  return (
+    <AbsoluteFill style={{ opacity: o }}>
+      <Sequence from={-from} layout="none">
+        <Whip cuts={cuts} jumpCuts={jumpCuts}>
+          <MainVideo src="final/person.webm" transparent />
+        </Whip>
+      </Sequence>
     </AbsoluteFill>
   );
 };
@@ -451,6 +477,8 @@ export const VideoFinal: React.FC = () => {
   const SECTIONS = [S[1], S[3], S[5], S[7], S[9], S[10], S[12]];
   const TRANSITIONS = [BROLL_START, BROLL_END, ...SECTIONS];
   const JUMP_CUTS = S.slice(1).filter((x) => !SECTIONS.includes(x));
+  const STEPS = [S[3], S[5], S[7], S[9], S[10]];
+  const STEP_ENDS = [S[5], S[7], S[9], S[10], S[12]];
   const vignette = "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(30,10,20,0.35) 100%)";
   const topShade = "linear-gradient(180deg, rgba(30,12,20,0.45) 0%, rgba(30,12,20,0) 32%)";
   return (
@@ -461,9 +489,6 @@ export const VideoFinal: React.FC = () => {
           <OffthreadVideo src={staticFile("final/broll-tray.mp4")} muted style={{ width: "100%", height: "100%" }} />
         </Sequence>
       </Whip>
-      <AbsoluteFill style={{ background: vignette }} />
-      <AbsoluteFill style={{ background: topShade }} />
-
       {/* Tajuk */}
       <Sequence {...seq(0, S[1])}>
         <Hook />
@@ -506,6 +531,15 @@ export const VideoFinal: React.FC = () => {
         </AbsoluteFill>
       </Sequence>
 
+      {/* subjek di atas tajuk rawatan = tajuk di belakang kepala */}
+      {STEPS.map((st, i) => (
+        <Sequence key={`p${st}`} {...seq(st, STEP_ENDS[i])}>
+          <PersonOver from={sec(st)} cuts={[...TRANSITIONS, OUTRO_START]} jumpCuts={JUMP_CUTS} />
+        </Sequence>
+      ))}
+      <AbsoluteFill style={{ background: vignette }} />
+      <AbsoluteFill style={{ background: topShade }} />
+
       <Captions />
       <Watermark />
 
@@ -520,22 +554,20 @@ export const VideoFinal: React.FC = () => {
         <Outro />
       </Sequence>
 
-      {/* whoosh pada setiap transisi + penutup */}
+      {/* desiran lembut pada setiap transisi + penutup */}
       {[...TRANSITIONS, OUTRO_START].map((b) => (
-        <Sequence key={`w${b}`} from={Math.max(0, sec(b - 0.3))} durationInFrames={sec(0.6)}>
-          <Audio src={staticFile("final/whoosh.wav")} volume={0.45} />
+        <Sequence key={`w${b}`} from={Math.max(0, sec(b - 0.4))} durationInFrames={sec(0.8)}>
+          <Audio src={staticFile("final/soft-swoosh.wav")} volume={0.3} />
         </Sequence>
       ))}
-      {/* pop lembut setiap kali caption keluar */}
-      {chunks
-        .filter((c) => c.s < OUTRO_START)
-        .map((c, i) => (
-          <Sequence key={`p${i}`} from={sec(c.s)} durationInFrames={sec(0.12)}>
-            <Audio src={staticFile(`final/pop${(i % 3) + 1}.wav`)} volume={0.22} />
-          </Sequence>
-        ))}
+      {/* loceng lembut bila tajuk rawatan muncul */}
+      {STEPS.map((st) => (
+        <Sequence key={`c${st}`} from={sec(st) + 4} durationInFrames={sec(1.4)}>
+          <Audio src={staticFile("final/soft-chime.wav")} volume={0.22} />
+        </Sequence>
+      ))}
       <Sequence from={sec(OUTRO_START + 0.2)} durationInFrames={sec(1.6)}>
-        <Audio src={staticFile("final/shimmer.wav")} volume={0.35} />
+        <Audio src={staticFile("final/soft-sparkle.wav")} volume={0.3} />
       </Sequence>
       <Audio src={staticFile("final/music.wav")} volume={(f) => interpolate(f / FPS, [BASE_DUR - 0.4, BASE_DUR + 0.3], [0.16, 0.5], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
     </AbsoluteFill>

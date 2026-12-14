@@ -18,9 +18,10 @@ SRC = "input/IMG_5145.MOV"
 OUT = "public/final"
 SW, SH = 2160, 3840          # resolusi sumber selepas putaran
 OW, OH = 1080, 1920
-GRADE = ("eq=contrast=1.05:brightness=0.015:saturation=0.95,"
-         "colorbalance=rs=-0.02:bs=0.03:rm=0.02:bm=0.03:gm=-0.02,"
-         "curves=all='0/0.03 0.5/0.53 1/0.97'")
+# warna: lebih cerah & warm (permintaan Fatin, v2)
+GRADE = ("eq=contrast=1.06:brightness=0.06:saturation=1.12:gamma=1.12,"
+         "colorbalance=rs=0.06:gs=0.02:bs=-0.05:rm=0.07:gm=0.02:bm=-0.06:rh=0.03:bh=-0.04,"
+         "curves=all='0/0.02 0.5/0.6 1/1'")
 ZOOMS = [1.45, 1.75]
 
 # (mula, tamat) saat dalam video asal — bahagian senyap & ayat berulang dibuang
