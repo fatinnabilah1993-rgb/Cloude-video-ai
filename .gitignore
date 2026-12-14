@@ -7,3 +7,15 @@ __pycache__/
 public/lift/*.mp4
 public/lift/*.wav
 public/lift/list.txt
+# Video besar (jangan push ke GitHub)
+input/*.mp4
+input/*.MOV
+input/*.mov
+inspirasi/*.mp4
+output/*.mp4
+# Kecuali video siap untuk Fatin muat turun (bawah 25 MB)
+!output/video_final.mp4
+!output/preview_crop.mp4
+public/final/*.mp4
+public/final/*.wav
+models/
