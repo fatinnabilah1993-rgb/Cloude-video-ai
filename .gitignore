@@ -15,6 +15,7 @@ inspirasi/*.mp4
 output/*.mp4
 # Kecuali video siap untuk Fatin muat turun (bawah 25 MB)
 !output/video_final.mp4
+!output/video_final_v1.mp4
 !output/preview_crop.mp4
 public/final/*.mp4
 public/final/*.wav
